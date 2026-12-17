@@ -16,3 +16,6 @@ The seed creates `admin@`, `maria@` and `ivan@example.com`, all with your `SEED_
    `UPDATE "User" SET role = 'ADMIN' WHERE username = 'your_username';`
 
 Migrations run during each build. Free Render services sleep when idle, so the first request afterwards is slow.
+
+## URL
+https://sbirka-app.onrender.com
