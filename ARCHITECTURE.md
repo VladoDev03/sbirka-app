@@ -22,10 +22,13 @@ sbirka-app/
         └── pages/       Auth Onboarding Profile Friends Groups Group Messages Admin
 ```
 
+## Database Schema
+![Sbirka database schema](sbirka_db.png)
+
 ## Decisions
 - One Render web service: Express serves the API, Socket.IO and the built client.
 - A Google sign-up gets a short-lived onboarding token; the User row is created only once the profile is complete.
-- Usernames and emails are stored lowercase. Ages 13–120.
+- Usernames and emails are stored lowercase. Ages 13-120.
 - Only `avatarUrl` is updatable; the update endpoint rejects any other key.
 - Declining, cancelling or unfriending deletes the Friendship row. DM history stays, sending is blocked.
 - Zero ORGANIZER rows means a no-organizer group.
