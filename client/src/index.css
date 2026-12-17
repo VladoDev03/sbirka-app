@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@theme {
+  --color-ink: #1f2044; --color-paper: #f2f3fa; --color-marigold: #ffb21e; --color-leaf: #1e6b52; --color-brick: #a93226;
+  --font-sans: "Sofia Sans", system-ui, sans-serif; --font-display: "Sofia Sans Extra Condensed", sans-serif;
+}
+@layer base {
+  body { @apply bg-paper text-ink; }
+  h1 { @apply font-display text-5xl mb-4; }
+  h2 { @apply font-semibold text-lg mt-8 mb-2; }
+  input { @apply w-full rounded-md border border-ink/25 bg-white px-3 py-2; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-ink; }
+}
+@layer components {
+  .btn { @apply rounded-full bg-ink px-4 py-2 font-semibold text-white disabled:opacity-40; }
+  .btn-quiet { @apply rounded-full border border-ink/30 px-4 py-2 disabled:opacity-40; }
+}

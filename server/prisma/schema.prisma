@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Neon pooled
+  directUrl = env("DIRECT_URL")   // Neon direct, for migrations
+}
+
+enum UserRole {
+  FRIEND
+  ADMIN
+}
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+enum GroupType {
+  PERSISTENT
+  DISPOSABLE
+}
+enum GroupStatus {
+  ACTIVE
+  ARCHIVED
+}
+enum GroupRole {
+  ORGANIZER
+  CO_ORGANIZER
+  FRIEND
+}
+enum HangoutStatus {
+  UPCOMING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String?
+  googleId     String?  @unique
+  firstName    String
+  lastName     String
+  age          Int
+  avatarUrl    String?
+  role         UserRole @default(FRIEND)
+  createdAt    DateTime @default(now())
+
+  adminRequests    AdminRequest[]  @relation("requester")
+  reviewedRequests AdminRequest[]  @relation("reviewer")
+  sentFriendships  Friendship[]    @relation("sent")
+  gotFriendships   Friendship[]    @relation("received")
+  memberships      GroupMember[]
+  createdGroups    Group[]
+  createdHangouts  Hangout[]
+  sentDMs          DirectMessage[] @relation("dmSender")
+  receivedDMs      DirectMessage[] @relation("dmRecipient")
+  groupMessages    GroupMessage[]
+}
+
+model AdminRequest {
+  id           String        @id @default(cuid())
+  userId       String
+  status       RequestStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  user         User          @relation("requester", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy   User?         @relation("reviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String
+  addresseeId String
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  requester   User             @relation("sent", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee   User             @relation("received", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+}
+
+model Group {
+  id          String         @id @default(cuid())
+  name        String
+  type        GroupType
+  status      GroupStatus    @default(ACTIVE)
+  createdById String?
+  createdAt   DateTime       @default(now())
+  createdBy   User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  members     GroupMember[]
+  hangouts    Hangout[]
+  messages    GroupMessage[]
+}
+
+model GroupMember {
+  groupId  String
+  userId   String
+  role     GroupRole @default(FRIEND)
+  joinedAt DateTime  @default(now())
+  group    Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model Hangout {
+  id          String        @id @default(cuid())
+  groupId     String
+  createdById String?
+  location    String
+  dateTime    DateTime
+  description String?
+  status      HangoutStatus @default(UPCOMING)
+  createdAt   DateTime      @default(now())
+  group       Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([groupId, dateTime])
+}
+
+model DirectMessage {
+  id          String   @id @default(cuid())
+  senderId    String
+  recipientId String
+  content     String   @db.VarChar(2000)
+  createdAt   DateTime @default(now())
+  sender      User     @relation("dmSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User     @relation("dmRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, recipientId, createdAt])
+  @@index([recipientId, senderId, createdAt])
+}
+
+model GroupMessage {
+  id        String   @id @default(cuid())
+  groupId   String
+  senderId  String?
+  content   String   @db.VarChar(2000)
+  createdAt DateTime @default(now())
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sender    User?    @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([groupId, createdAt])
+}
