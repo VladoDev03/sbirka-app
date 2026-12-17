@@ -1,0 +1,1 @@
+ALTER TABLE "Hangout" ALTER COLUMN "dateTime" DROP NOT NULL;

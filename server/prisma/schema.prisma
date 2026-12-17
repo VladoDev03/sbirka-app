@@ -123,7 +123,7 @@ model Hangout {
   groupId     String
   createdById String?
   location    String
-  dateTime    DateTime
+  dateTime    DateTime?
   description String?
   status      HangoutStatus @default(UPCOMING)
   createdAt   DateTime      @default(now())

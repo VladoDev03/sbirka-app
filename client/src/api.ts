@@ -21,6 +21,6 @@ export async function api<T = void>(path: string, method = "GET", body?: unknown
 }
 
 export type Role = "ORGANIZER" | "CO_ORGANIZER" | "FRIEND";
-export type Hangout = { id: string; location: string; dateTime: string; description: string | null; status: "UPCOMING" | "COMPLETED" | "CANCELLED"; createdById: string | null };
+export type Hangout = { id: string; location: string; dateTime: string | null; description: string | null; status: "UPCOMING" | "COMPLETED" | "CANCELLED"; createdById: string | null };
 export type Group = { id: string; name: string; type: "PERSISTENT" | "DISPOSABLE"; status: "ACTIVE" | "ARCHIVED"; hangouts: Hangout[] };
 export type GroupDetail = Group & { myRole: Role; members: { userId: string; role: Role; user: Person }[] };

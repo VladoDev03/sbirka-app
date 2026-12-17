@@ -20,7 +20,7 @@ export default function Group() {
   const load = useCallback(() => api<GroupDetail>(`/groups/${id}`).then(setGroup).catch(e => setError(e.message)), [id]);
   useEffect(() => {
     load();
-    api<{ state: string; user: Person }[]>("/friends").then(l => setFriends(l.filter(x => x.state === "friends").map(x => x.user))).catch(() => {});
+    api<{ state: string; user: Person }[]>("/friends").then(l => setFriends(l.filter(x => x.state === "friends").map(x => x.user))).catch(() => { });
   }, [load]);
   if (!group) return <p>{error || "Loading…"}</p>;
 
@@ -55,11 +55,21 @@ export default function Group() {
       <h2>Hangout history</h2>
       <ul className="space-y-2">{group.hangouts.map(h => (
         <li key={h.id} className="flex rounded-lg bg-white overflow-hidden">
-          <div className={`w-16 grid place-content-center font-display text-3xl text-center ${h.status === "UPCOMING" ? "bg-marigold" : "bg-ink/10"}`}>{new Date(h.dateTime).getDate()}</div>
+          <div className={`w-16 grid place-content-center font-display text-3xl text-center ${h.status === "UPCOMING" ? "bg-marigold" : "bg-ink/10"}`}>{h.dateTime ? new Date(h.dateTime).getDate() : "?"}</div>
           <div className="p-3 flex-1">
             <b className={h.status === "CANCELLED" ? "line-through" : ""}>{h.location}</b>
             <p>{when(h.dateTime)}, {h.status.toLowerCase()}</p>
             {h.description && <p className="text-ink/60">{h.description}</p>}
+            {active && manager && h.status === "UPCOMING" && (
+              <form className="flex flex-wrap gap-2 my-2" onSubmit={e => {
+                e.preventDefault();
+                const v = new FormData(e.currentTarget).get("dateTime");
+                act(`/hangouts/${h.id}`, "PATCH", { dateTime: new Date(String(v)).toISOString() });
+              }}>
+                <input type="datetime-local" name="dateTime" required aria-label="Date and time" className="!w-auto" />
+                <button className="btn-quiet">{h.dateTime ? "Change date" : "Set date"}</button>
+              </form>
+            )}
             {active && h.status === "UPCOMING" && (manager || h.createdById === me) && (
               <p className="flex gap-3 underline">
                 <button onClick={() => act(`/hangouts/${h.id}`, "PATCH", { status: "COMPLETED" })}>Mark completed</button>

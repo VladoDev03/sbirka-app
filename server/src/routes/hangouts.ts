@@ -5,10 +5,12 @@ import { isManager } from "../domain/groupPermissions";
 import { HttpError } from "../middleware/errors";
 import { requireAuth } from "../middleware/requireAuth";
 
+export const futureDate = z.string().datetime({ offset: true }).pipe(z.coerce.date())
+  .refine(d => d > new Date(), "must be in the future");
+
 export const hangoutInput = z.object({
   location: z.string().trim().min(1).max(200),
-  dateTime: z.string().datetime({ offset: true }).pipe(z.coerce.date())
-    .refine(d => d > new Date(), "must be in the future"),
+  dateTime: futureDate.optional(),
   description: z.string().trim().max(1000).optional(),
 });
 
@@ -16,18 +18,22 @@ export const hangouts = Router();
 hangouts.use(requireAuth);
 
 hangouts.patch("/:id", async (req, res) => {
-  const { status } = z.object({ status: z.enum(["COMPLETED", "CANCELLED"]) }).parse(req.body);
+  const { status, dateTime } = z.object({
+    status: z.enum(["COMPLETED", "CANCELLED"]).optional(),
+    dateTime: futureDate.optional(),
+  }).refine(b => b.status || b.dateTime, "Nothing to change").parse(req.body);
   const h = await db.hangout.findUnique({
     where: { id: String(req.params.id) },
     include: { group: { include: { members: { where: { userId: req.user!.id } } } } },
   });
   const me = h?.group.members[0];
   if (!h || !me) throw new HttpError(404, "Hangout not found");
-  if (!isManager(me) && h.createdById !== me.userId) throw new HttpError(403, "Not allowed");
+  if (dateTime && !isManager(me)) throw new HttpError(403, "Only organizers and co-organizers can set the date");
+  if (status && !isManager(me) && h.createdById !== me.userId) throw new HttpError(403, "Not allowed");
   if (h.group.status !== "ACTIVE" || h.status !== "UPCOMING") throw new HttpError(409, "Hangout can no longer change");
 
   await db.$transaction(async tx => {
-    await tx.hangout.update({ where: { id: h.id }, data: { status } });
+    await tx.hangout.update({ where: { id: h.id }, data: { status, dateTime } });
     if (status === "COMPLETED" && h.group.type === "DISPOSABLE")
       await tx.group.update({ where: { id: h.groupId }, data: { status: "ARCHIVED" } });
   });
